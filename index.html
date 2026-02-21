@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0a0f18">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Mi Plan Fitness">
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" href="./icon.svg">
+<link rel="apple-touch-icon" href="./icon.svg">
+<title>Mi Plan Fitness</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body,#app{width:100%;min-height:100vh;min-height:100dvh;background:#0a0f18;color:#e8edf4;font-family:-apple-system,'SF Pro Display','Segoe UI',sans-serif;overflow-x:hidden}
+::-webkit-scrollbar{width:0}
+input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+input[type=number]{-moz-appearance:textfield;appearance:textfield}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
+button{font-family:inherit}
+img{display:block}
+.env-safe{padding-top:env(safe-area-inset-top,0);padding-bottom:env(safe-area-inset-bottom,0)}
+</style>
+</head>
+<body class="env-safe">
+<div id="app"></div>
+<script>
+// ========================= DATA =========================
+const GYM_DAYS=["Lunes","Miércoles","Viernes"];
+const ALL_DAYS=["Lunes","Martes","Miércoles","Jueves","Viernes","Sábado","Domingo"];
+
+const workoutPlan={
+Lunes:{title:"Día A — Remo + Abdomen & Core",icon:"🔥",focus:"Core & Abdomen",exercises:[
+{name:"Remo (máquina)",sets:1,reps:"10 min",rest:"—",note:"Ritmo moderado, 22-26 paladas/min",icon:"🚣",tt:"cardio"},
+{name:"Plancha frontal",sets:3,reps:"30-45 seg",rest:"45s",note:"Mantené la espalda recta",icon:"🧱",tt:"time"},
+{name:"Plancha lateral (c/lado)",sets:3,reps:"20-30 seg",rest:"30s",note:"Cadera alineada",icon:"↔️",tt:"time"},
+{name:"Crunch en máquina o polea",sets:3,reps:"15",rest:"45s",note:"Controlá la bajada",icon:"💪",tt:"weight"},
+{name:"Elevación de piernas colgado",sets:3,reps:"12",rest:"45s",note:"Evitá balanceo",icon:"🦵",tt:"reps"},
+{name:"Russian Twist c/disco",sets:3,reps:"20 (total)",rest:"45s",note:"3-5 kg para empezar",icon:"🔄",tt:"weight"},
+{name:"Ab Wheel / Rollout",sets:3,reps:"10-12",rest:"60s",note:"Avanzá solo lo que controlés",icon:"🎯",tt:"reps"}
+]},
+Miércoles:{title:"Día B — Remo + Espalda & Bíceps",icon:"💎",focus:"Espalda & Bíceps",exercises:[
+{name:"Remo (máquina)",sets:1,reps:"10 min",rest:"—",note:"Calentamiento + activación espalda",icon:"🚣",tt:"cardio"},
+{name:"Dominadas (o asistidas)",sets:4,reps:"6-10",rest:"90s",note:"Agarre prono, bajá completo",icon:"🏋️",tt:"reps"},
+{name:"Remo con barra",sets:3,reps:"10-12",rest:"60s",note:"Espalda a 45°, codos pegados",icon:"🔩",tt:"weight"},
+{name:"Remo en polea baja",sets:3,reps:"12",rest:"60s",note:"Apretá escápulas al final",icon:"🎯",tt:"weight"},
+{name:"Face Pull en polea",sets:3,reps:"15",rest:"45s",note:"Rotación externa al tirar",icon:"🔄",tt:"weight"},
+{name:"Curl con barra Z",sets:3,reps:"10-12",rest:"60s",note:"Sin balanceo de cuerpo",icon:"💪",tt:"weight"},
+{name:"Curl martillo c/mancuernas",sets:3,reps:"12",rest:"45s",note:"Palmas enfrentadas",icon:"🔨",tt:"weight"}
+]},
+Viernes:{title:"Día C — Remo + Hombros, Tríceps & Core",icon:"⚡",focus:"Hombros, Tríceps & Core",exercises:[
+{name:"Remo (máquina)",sets:1,reps:"10 min",rest:"—",note:"Última sesión, dale fuerte",icon:"🚣",tt:"cardio"},
+{name:"Press militar c/mancuernas",sets:3,reps:"10-12",rest:"60s",note:"Sentado, controlá la bajada",icon:"🏋️",tt:"weight"},
+{name:"Elevaciones laterales",sets:3,reps:"15",rest:"45s",note:"Peso ligero, sin impulso",icon:"🦅",tt:"weight"},
+{name:"Fondos en paralelas",sets:3,reps:"8-12",rest:"90s",note:"Torso recto para tríceps",icon:"💎",tt:"reps"},
+{name:"Extensión tríceps polea",sets:3,reps:"12-15",rest:"45s",note:"Codos fijos al cuerpo",icon:"🔽",tt:"weight"},
+{name:"Plancha con toque de hombros",sets:3,reps:"20 (total)",rest:"45s",note:"Sin rotar la cadera",icon:"🧱",tt:"reps"},
+{name:"Pallof Press en polea",sets:3,reps:"12 c/lado",rest:"45s",note:"Anti-rotación, core firme",icon:"🎯",tt:"weight"}
+]}
+};
+
+const mealPlan={
+Lunes:{
+desayuno:{name:"Avena proteica con banana y nueces",cal:480,prot:"32g",img:"https://images.unsplash.com/photo-1517673400267-0251440c45dc?w=400&h=300&fit=crop",vid:"https://www.youtube.com/results?search_query=avena+proteica+banana+receta",ing:["80g avena","1 scoop proteína vainilla","1 banana","15g nueces","200ml leche descremada"],steps:["Cociná la avena con la leche 3-4 min.","Retirá del fuego y mezclá el scoop de proteína.","Cortá la banana en rodajas y poné encima.","Agregá las nueces picadas."]},
+almuerzo:{name:"Pollo grillado con arroz integral y brócoli",cal:620,prot:"48g",img:"https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=400&h=300&fit=crop",vid:"https://www.youtube.com/results?search_query=pollo+grillado+arroz+integral+brocoli",ing:["200g pechuga de pollo","150g arroz integral (cocido)","150g brócoli","1 cda aceite oliva","Limón, sal, pimienta"],steps:["Salpimentá el pollo y cocinalo a la plancha 6 min por lado.","Hervir el arroz integral según paquete.","Blanqueá el brócoli 3 min en agua hirviendo.","Armá el plato, rociá con aceite de oliva y limón."]},
+cena:{name:"Ensalada de atún, huevo y palta",cal:450,prot:"38g",img:"https://images.unsplash.com/photo-1512621776951-a57141f2eefd?w=400&h=300&fit=crop",vid:"https://www.youtube.com/results?search_query=ensalada+atun+huevo+palta",ing:["1 lata atún al natural","2 huevos duros","½ palta","Mix de verdes","Tomate cherry","1 cda aceite oliva"],steps:["Herví los huevos 10 min, pelalos y cortalos.","Escurrí el atún y desmenuzá.","Cortá la palta en cubos y los tomates en mitades.","Armá la ensalada, condimentá con aceite, sal y limón."]}
+},
+Martes:{
+desayuno:{name:"Yogur griego con granola y frutos rojos",cal:410,prot:"28g",img:"https://images.unsplash.com/photo-1488477181946-6428a0291777?w=400&h=300&fit=crop",vid:"https://www.youtube.com/results?search_query=yogur+griego+granola+frutos+rojos",ing:["200g yogur griego natural","40g granola","100g frutos rojos","1 cda miel","1 cda semillas de chía"],steps:["Poné el yogur en un bowl.","Agregá la granola y los frutos rojos.","Rociá con miel y semillas de chía.","Mezclá ligeramente y disfrutá."]},
+almuerzo:{name:"Milanesa de pollo al horno con ensalada",cal:580,prot:"44g",img:"https://images.unsplash.com/photo-1632778149955-e80f8ceca2e8?w=400&h=300&fit=crop",vid:"https://www.youtube.com/results?search_query=milanesa+pollo+horno+saludable",ing:["200g pechuga finita","Pan rallado integral","1 huevo","Lechuga, tomate, zanahoria","1 cda aceite oliva"],steps:["Precalentá horno a 200°C.","Pasá el pollo por huevo y luego pan rallado integral.","Colocá en bandeja con papel y rociá aceite.","Horneá 20 min dando vuelta a mitad. Acompañá con ensalada."]},
+cena:{name:"Tortilla de espinaca y queso",cal:400,prot:"32g",img:"https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?w=400&h=300&fit=crop",vid:"https://www.youtube.com/results?search_query=tortilla+espinaca+queso+receta",ing:["3 huevos","100g espinaca","40g queso fresco","Cebolla","Sal, pimienta, nuez moscada"],steps:["Salteá la cebolla y espinaca 3 min.","Batí los huevos, salpimentá con nuez moscada.","Volcá sobre la espinaca en la sartén.","Agregá queso, tapá y cociná 5 min a fuego bajo."]}
+},
+Miércoles:{
+desayuno:{name:"Tostadas integrales con huevo y palta",cal:460,prot:"28g",img:"https://images.unsplash.com/photo-1525351484163-7529414344d8?w=400&h=300&fit=crop",vid:"https://www.youtube.com/results?search_query=tostada+integral+huevo+palta",ing:["2 rebanadas pan integral","2 huevos","½ palta","Tomate","Sal, pimienta, semillas de sésamo"],steps:["Tostá el pan integral.","Cociná los huevos revueltos o poché.","Pisá la palta con un tenedor, salpimentá.","Untá la palta, poné huevo encima, agregá tomate y semillas."]},
+almuerzo:{name:"Salmón al horno con batata y espárragos",cal:590,prot:"42g",img:"https://images.unsplash.com/photo-1467003909585-2f8a72700288?w=400&h=300&fit=crop",vid:"https://www.youtube.com/results?search_query=salmon+horno+batata+esparragos",ing:["200g filet de salmón","1 batata mediana","150g espárragos","1 cda aceite oliva","Eneldo, limón, sal"],steps:["Precalentá horno a 200°C.","Cortá la batata en rodajas, aceitá y horneá 15 min.","Poné el salmón y espárragos junto a la batata.","Horneá 12-15 min más. Serví con limón y eneldo."]},
+cena:{name:"Wrap integral de pollo y verduras",cal:430,prot:"36g",img:"https://images.unsplash.com/photo-1626700051175-6818013e1d4f?w=400&h=300&fit=crop",vid:"https://www.youtube.com/results?search_query=wrap+integral+pollo+verduras",ing:["1 tortilla integral grande","150g pollo desmenuzado","Lechuga, tomate, zanahoria rallada","1 cda yogur griego","Mostaza"],steps:["Calentá la tortilla 30 seg en sartén.","Mezclá yogur con mostaza para la salsa.","Poné la lechuga, el pollo y las verduras.","Enrollá bien apretado y cortá al medio."]}
+},
+Jueves:{
+desayuno:{name:"Pancakes proteicos de banana",cal:440,prot:"34g",img:"https://images.unsplash.com/photo-1567620905732-2d1ec7ab7445?w=400&h=300&fit=crop",vid:"https://www.youtube.com/results?search_query=pancakes+proteicos+banana+avena",ing:["1 banana madura","2 huevos","40g avena","1 scoop proteína","Canela"],steps:["Licuá banana, huevos, avena, proteína y canela.","Calentá sartén antiadherente a fuego medio-bajo.","Volcá porciones y cociná 2 min por lado.","Serví con frutas o un hilo de miel."]},
+almuerzo:{name:"Wok de carne y verduras con fideos de arroz",cal:570,prot:"40g",img:"https://images.unsplash.com/photo-1569058242567-93de6f36f8eb?w=400&h=300&fit=crop",vid:"https://www.youtube.com/results?search_query=wok+carne+verduras+fideos+arroz",ing:["180g carne magra en tiras","100g fideos de arroz","Morrón, cebolla, zucchini","Salsa de soja baja en sodio","Jengibre, ajo, aceite sésamo"],steps:["Cociná los fideos según paquete, escurrí.","Salteá la carne a fuego fuerte 3 min, retirá.","Salteá las verduras 4 min con ajo y jengibre.","Uní todo, agregá salsa de soja y aceite de sésamo."]},
+cena:{name:"Ensalada templada de lentejas y huevo",cal:420,prot:"30g",img:"https://images.unsplash.com/photo-1505576399279-0d754c0d8df8?w=400&h=300&fit=crop",vid:"https://www.youtube.com/results?search_query=ensalada+lentejas+huevo+receta",ing:["150g lentejas cocidas","2 huevos duros","Tomate, cebolla morada","Perejil fresco","Vinagre, aceite oliva, comino"],steps:["Si usás lata, enjuagá las lentejas.","Picá tomate, cebolla morada y perejil.","Cortá los huevos duros en cuartos.","Mezclá todo y aliñá con vinagre, aceite y comino."]}
+},
+Viernes:{
+desayuno:{name:"Smoothie proteico de frutos rojos",cal:420,prot:"34g",img:"https://images.unsplash.com/photo-1553530666-ba11a7da3888?w=400&h=300&fit=crop",vid:"https://www.youtube.com/results?search_query=smoothie+proteico+frutos+rojos",ing:["1 scoop proteína","150g frutos rojos congelados","1 banana","200ml leche de almendras","1 cda manteca de maní"],steps:["Poné todos los ingredientes en la licuadora.","Licuá 1 minuto hasta que quede cremoso.","Si queda muy espeso, agregá más leche.","Servilo en vaso grande y disfrutá."]},
+almuerzo:{name:"Bowl de carne magra con quinoa y vegetales",cal:600,prot:"46g",img:"https://images.unsplash.com/photo-1512058564366-18510be2db19?w=400&h=300&fit=crop",vid:"https://www.youtube.com/results?search_query=bowl+carne+quinoa+vegetales",ing:["200g carne magra","120g quinoa (cocida)","Zapallito, morrón, cebolla","1 cda aceite oliva","Salsa de soja baja en sodio"],steps:["Cociná la quinoa según paquete.","Cortá las verduras en cubos y saltealas 5 min.","Cortá la carne en tiras, cociná a fuego fuerte 3-4 min.","Armá el bowl: quinoa, verduras, carne. Rociá con salsa de soja."]},
+cena:{name:"Omelette de claras con espinaca y queso",cal:380,prot:"35g",img:"https://images.unsplash.com/photo-1510693206972-df098062cb71?w=400&h=300&fit=crop",vid:"https://www.youtube.com/results?search_query=omelette+claras+espinaca+queso",ing:["4 claras + 1 huevo entero","100g espinaca fresca","40g queso port salut light","Tomate en rodajas","Sal, pimienta, orégano"],steps:["Batí las claras con el huevo, salpimentá.","Salteá la espinaca 1 min en la sartén.","Volcá el huevo batido y cociná a fuego medio.","Cuando cuaje abajo, poné el queso, doblá y serví con tomate."]}
+},
+Sábado:{
+desayuno:{name:"Huevos revueltos con pan integral y tomate",cal:430,prot:"30g",img:"https://images.unsplash.com/photo-1525351484163-7529414344d8?w=400&h=300&fit=crop",vid:"https://www.youtube.com/results?search_query=huevos+revueltos+saludable",ing:["3 huevos","2 rebanadas pan integral","1 tomate","Cebollín","Sal, pimienta, aceite oliva"],steps:["Batí los huevos con sal y pimienta.","Cociná revolviendo a fuego bajo hasta cremosos.","Tostá el pan integral.","Serví con tomate en rodajas y cebollín."]},
+almuerzo:{name:"Hamburguesa casera de pollo con ensalada",cal:560,prot:"42g",img:"https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=400&h=300&fit=crop",vid:"https://www.youtube.com/results?search_query=hamburguesa+casera+pollo+saludable",ing:["200g pollo picado","Pan integral para hamburguesa","Lechuga, tomate, cebolla","1 cda mostaza","Sal, pimienta, ajo en polvo"],steps:["Condimentá el pollo picado con ajo, sal y pimienta.","Formá la hamburguesa y cocinala 5 min por lado.","Tostá el pan integral.","Armá con lechuga, tomate, cebolla y mostaza."]},
+cena:{name:"Tarta de atún y vegetales (masa integral)",cal:440,prot:"34g",img:"https://images.unsplash.com/photo-1604068549290-dea0e4a305ca?w=400&h=300&fit=crop",vid:"https://www.youtube.com/results?search_query=tarta+atun+verduras+integral",ing:["Masa integral para tarta","2 latas atún","2 huevos","Morrón, cebolla, tomate","Queso rallado light"],steps:["Precalentá horno a 180°C.","Forrar tartera con masa integral.","Mezclá atún, huevos batidos y verduras picadas.","Volcá sobre la masa, espolvoreá queso y horneá 30 min."]}
+},
+Domingo:{
+desayuno:{name:"Tostada francesa proteica",cal:460,prot:"30g",img:"https://images.unsplash.com/photo-1484723091739-30a097e8f929?w=400&h=300&fit=crop",vid:"https://www.youtube.com/results?search_query=tostada+francesa+proteica",ing:["2 rebanadas pan integral grueso","2 huevos","1 scoop proteína vainilla","Canela","Frutos rojos para servir"],steps:["Batí huevos con proteína y canela.","Remojá cada rebanada en la mezcla.","Cociná en sartén antiadherente 2-3 min por lado.","Serví con frutos rojos encima."]},
+almuerzo:{name:"Pollo al limón con puré de calabaza",cal:580,prot:"45g",img:"https://images.unsplash.com/photo-1598515214211-89d3c73ae83b?w=400&h=300&fit=crop",vid:"https://www.youtube.com/results?search_query=pollo+limon+pure+calabaza",ing:["200g pechuga de pollo","300g calabaza","1 cda aceite oliva","Limón, ajo, romero","Leche descremada (splash)"],steps:["Mariná el pollo con limón, ajo y romero 15 min.","Herví la calabaza hasta tierna, pisala con leche.","Cociná el pollo a la plancha 6 min por lado.","Serví con el puré y un chorrito de aceite."]},
+cena:{name:"Ensalada César liviana con pollo",cal:420,prot:"38g",img:"https://images.unsplash.com/photo-1550304943-4f24f54ddde9?w=400&h=300&fit=crop",vid:"https://www.youtube.com/results?search_query=ensalada+cesar+liviana+pollo",ing:["150g pollo grillado","Lechuga romana","Croutones integrales","Parmesano rallado","Yogur griego + mostaza + limón (dressing)"],steps:["Grillá el pollo y cortalo en tiras.","Cortá la lechuga y poné en bowl.","Mezclá yogur, mostaza y limón para el dressing.","Armá: lechuga, pollo, croutones, parmesano y dressing."]}
+}
+};
+
+const shoppingList={
+"🥩 Proteínas":["1.2 kg pechuga de pollo","200g pollo picado","200g salmón fresco","400g carne magra","24 huevos","4 latas atún al natural","4 scoops proteína (vainilla)","150g lentejas (o 1 lata)"],
+"🥬 Verduras y frutas":["300g brócoli","150g espárragos","300g espinaca","2 zapallitos","3 morrones","3 cebollas + 1 morada","Tomates cherry","6 tomates","2 lechugas","2 zanahorias","300g calabaza","6 bananas","400g frutos rojos congelados","4 limones","Perejil, cebollín, romero"],
+"🌾 Carbohidratos":["300g avena","500g arroz integral","200g quinoa","Pan integral (2 paq)","Tortillas integrales","1 batata grande","100g fideos de arroz","Pan rallado integral","Pan hamburguesa integral","Masa integral tarta","Granola (200g)","Croutones integrales"],
+"🥑 Grasas y lácteos":["3 paltas","80g nueces","Manteca de maní","Aceite oliva extra virgen","Aceite de sésamo","600ml leche descremada","400ml leche almendras","Yogur griego (2 potes)","Queso port salut light","Queso fresco (100g)","Queso rallado light","Parmesano rallado","Miel"],
+"🧂 Condimentos":["Sal, pimienta","Mostaza","Salsa soja baja en sodio","Eneldo","Orégano","Canela","Comino","Nuez moscada","Ajo en polvo","Jengibre fresco","Semillas sésamo","Semillas chía","Vinagre"]
+};
+
+// ========================= STATE =========================
+let state={
+  tab:"gym", day:"Lunes",
+  completed:JSON.parse(localStorage.getItem("fit_completed")||"{}"),
+  tracking:JSON.parse(localStorage.getItem("fit_tracking")||"{}"),
+  shopChecked:JSON.parse(localStorage.getItem("fit_shop")||"{}"),
+  expandedEx:{}, expandedMeal:{}
+};
+function save(){
+  localStorage.setItem("fit_completed",JSON.stringify(state.completed));
+  localStorage.setItem("fit_tracking",JSON.stringify(state.tracking));
+  localStorage.setItem("fit_shop",JSON.stringify(state.shopChecked));
+}
+function isGym(d){return GYM_DAYS.includes(d)}
+
+// ========================= RENDER =========================
+function h(tag,attrs,...ch){
+  const el=document.createElement(tag);
+  if(attrs)Object.entries(attrs).forEach(([k,v])=>{
+    if(k==="style"&&typeof v==="object")Object.assign(el.style,v);
+    else if(k.startsWith("on"))el.addEventListener(k.slice(2).toLowerCase(),v);
+    else if(k==="className")el.className=v;
+    else el.setAttribute(k,v);
+  });
+  ch.flat(9).forEach(c=>{if(c!=null)el.append(typeof c==="string"||typeof c==="number"?document.createTextNode(c):c)});
+  return el;
+}
+
+function render(){
+  const app=document.getElementById("app");
+  app.innerHTML="";
+  app.append(renderHeader(),renderTabs(),renderContent());
+}
+
+function renderHeader(){
+  const wDone=GYM_DAYS.reduce((a,d)=>{const c=state.completed[d]||{};return a+Object.values(c).filter(Boolean).length},0);
+  const wTotal=GYM_DAYS.reduce((a,d)=>a+workoutPlan[d].exercises.length,0);
+  const wp=Math.round((wDone/wTotal)*100);
+
+  return h("div",{style:{padding:"18px 18px 14px",background:"linear-gradient(180deg,#0f1724,#0a0f18)",borderBottom:"1px solid #ffffff08"}},
+    h("div",{style:{display:"flex",justifyContent:"space-between",alignItems:"center"}},
+      h("div",{},
+        h("div",{style:{fontSize:"10px",color:"#556b8a",fontWeight:"600",textTransform:"uppercase",letterSpacing:"2px"}},"MI PLAN FITNESS"),
+        h("h1",{style:{margin:"3px 0 0",fontSize:"21px",fontWeight:"800",background:"linear-gradient(135deg,#00E676,#64B5F6)",WebkitBackgroundClip:"text",WebkitTextFillColor:"transparent"}},"Semana Activa")
+      ),
+      ringEl(wp,54,5)
+    ),
+    h("div",{style:{display:"flex",gap:"5px",marginTop:"14px",overflowX:"auto",paddingBottom:"2px"}},
+      ...ALL_DAYS.map(d=>{
+        const isA=d===state.day,isG=isGym(d);
+        const dc=state.completed[d]||{},dd=Object.values(dc).filter(Boolean).length;
+        const dt=isG?workoutPlan[d].exercises.length:0,done=isG&&dd===dt&&dt>0;
+        const btn=h("button",{style:{minWidth:"44px",padding:"7px 3px",borderRadius:"10px",background:isA?"linear-gradient(135deg,#00E67625,#00E67610)":done?"#0a2e1a":"#111c2e",border:isA?"1.5px solid #00E67666":done?"1px solid #00E67633":"1px solid #ffffff08",color:isA?"#00E676":done?"#00E676aa":"#7a8ba5",cursor:"pointer",fontSize:"11px",fontWeight:isA?"700":"500",position:"relative",flexShrink:"0"},onClick:()=>{state.day=d;if(!isGym(d)&&state.tab==="gym")state.tab="meals";render()}},
+          d.slice(0,3),
+          h("div",{style:{fontSize:"7px",marginTop:"1px",color:isA?"#64B5F6":"#556b8a"}},isG?"GYM":"REST")
+        );
+        if(done){const badge=h("span",{style:{position:"absolute",top:"-4px",right:"-2px",fontSize:"9px"}},"✅");btn.append(badge)}
+        return btn;
+      })
+    )
+  );
+}
+
+function ringEl(pct,size,stroke){
+  const r=(size-stroke)/2,c=2*Math.PI*r,off=c-(pct/100)*c;
+  const wrap=h("div",{style:{position:"relative",display:"inline-block"}});
+  wrap.innerHTML=`<svg width="${size}" height="${size}" style="transform:rotate(-90deg)"><circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="#1a2332" stroke-width="${stroke}"/><circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="#00E676" stroke-width="${stroke}" stroke-dasharray="${c}" stroke-dashoffset="${off}" stroke-linecap="round" style="transition:stroke-dashoffset 0.6s ease"/></svg>`;
+  wrap.append(h("div",{style:{position:"absolute",top:"50%",left:"50%",transform:"translate(-50%,-50%)",fontSize:"12px",fontWeight:"800",color:"#00E676"}},pct+"%"));
+  return wrap;
+}
+
+function renderTabs(){
+  const isG=isGym(state.day);
+  const tabs=isG?[["gym","🏋️ Rutina"],["meals","🍽️ Comidas"],["shop","🛒 Compras"]]:[["meals","🍽️ Comidas"],["shop","🛒 Compras"]];
+  return h("div",{style:{display:"flex",padding:"0 18px",gap:"4px",background:"#0a0f18",borderBottom:"1px solid #ffffff08"}},
+    ...tabs.map(([id,label])=>h("button",{style:{flex:"1",padding:"11px 0",background:"none",border:"none",borderBottom:state.tab===id?"2px solid #00E676":"2px solid transparent",color:state.tab===id?"#00E676":"#556b8a",cursor:"pointer",fontSize:"13px",fontWeight:"600"},onClick:()=>{state.tab=id;render()}},label))
+  );
+}
+
+function renderContent(){
+  const wrap=h("div",{style:{padding:"16px 18px 100px",animation:"fadeIn 0.3s ease"}});
+  if(state.tab==="gym")wrap.append(renderGym());
+  else if(state.tab==="meals")wrap.append(renderMeals());
+  else wrap.append(renderShop());
+  return wrap;
+}
+
+// ========================= GYM =========================
+function renderGym(){
+  const w=workoutPlan[state.day];if(!w)return h("div",{},"Día de descanso");
+  const comp=state.completed[state.day]||{};
+  const done=Object.values(comp).filter(Boolean).length,total=w.exercises.length;
+  const pct=Math.round((done/total)*100);
+  const frag=h("div",{});
+
+  frag.append(
+    h("div",{style:{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:"14px"}},
+      h("div",{},
+        h("h3",{style:{margin:"0",fontSize:"16px",fontWeight:"700",color:"#e8edf4"}},w.icon+" "+w.focus),
+        h("p",{style:{margin:"3px 0 0",fontSize:"11px",color:"#556b8a"}},w.title)
+      ),
+      h("div",{style:{background:pct===100?"#00E67620":"#ffffff08",border:pct===100?"1px solid #00E67640":"1px solid #ffffff10",borderRadius:"10px",padding:"5px 11px",fontSize:"13px",fontWeight:"700",color:pct===100?"#00E676":"#7a8ba5",animation:pct===100?"pulse 1.5s infinite":"none"}},done+"/"+total)
+    ),
+    h("div",{style:{height:"5px",borderRadius:"3px",background:"#1a2332",marginBottom:"14px",overflow:"hidden"}},
+      h("div",{style:{height:"100%",borderRadius:"3px",background:pct===100?"linear-gradient(90deg,#00E676,#64B5F6)":"linear-gradient(90deg,#00E676,#00E676aa)",width:pct+"%",transition:"width 0.5s ease"}})
+    ),
+    h("div",{style:{display:"flex",gap:"8px",marginBottom:"14px",padding:"8px 10px",background:"#111c2e80",borderRadius:"10px",border:"1px solid #ffffff06"}},
+      h("span",{style:{fontSize:"11px",color:"#64B5F6"}},"📝"),
+      h("span",{style:{fontSize:"11px",color:"#7a8ba5"}},"Tocá 📝 en cada ejercicio para registrar peso, reps o tiempo")
+    )
+  );
+
+  if(pct===100)frag.append(h("div",{style:{textAlign:"center",padding:"14px",marginBottom:"14px",background:"linear-gradient(135deg,#00E67612,#64B5F608)",border:"1px solid #00E67630",borderRadius:"14px",fontSize:"14px",color:"#00E676",fontWeight:"600"}},"🎉 ¡Día completado! Gran trabajo 💪"));
+
+  w.exercises.forEach((ex,i)=>frag.append(renderExCard(ex,i)));
+  return frag;
+}
+
+function renderExCard(ex,i){
+  const dk=state.day,comp=!!(state.completed[dk]||{})[i],exp=!!(state.expandedEx[dk+"_"+i]);
+  const card=h("div",{style:{background:comp?"linear-gradient(135deg,#0a2e1a,#0d1f12)":"linear-gradient(135deg,#111c2e,#0a1019)",border:comp?"1px solid #00E67644":"1px solid #ffffff0a",borderRadius:"16px",padding:"14px 16px",marginBottom:"10px",transition:"all 0.3s ease"}});
+
+  const row=h("div",{style:{display:"flex",alignItems:"center",gap:"14px",cursor:"pointer"},onClick:()=>{
+    if(!state.completed[dk])state.completed[dk]={};state.completed[dk][i]=!comp;save();render();
+  }},
+    h("div",{style:{width:"36px",height:"36px",borderRadius:"10px",background:comp?"#00E676":"#ffffff0a",display:"flex",alignItems:"center",justifyContent:"center",fontSize:comp?"18px":"14px",flexShrink:"0",border:comp?"none":"1px solid #ffffff15",color:comp?"#0a0f18":"inherit"}},comp?"✓":ex.icon),
+    h("div",{style:{flex:"1",minWidth:"0"}},
+      h("div",{style:{fontWeight:"600",fontSize:"14px",color:comp?"#00E676":"#e8edf4",textDecoration:comp?"line-through":"none"}},ex.name),
+      h("div",{style:{fontSize:"12px",color:"#7a8ba5",marginTop:"3px"}},ex.sets>1?ex.sets+" × "+ex.reps:ex.reps,ex.rest!=="—"?" · Descanso: "+ex.rest:""),
+      h("div",{style:{fontSize:"11px",color:"#556b8a",marginTop:"2px",fontStyle:"italic"}},ex.note)
+    ),
+    h("button",{style:{background:exp?"#00E67618":"#ffffff0a",border:exp?"1px solid #00E67633":"1px solid #ffffff10",borderRadius:"8px",width:"32px",height:"32px",cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",color:exp?"#00E676":"#7a8ba5",fontSize:"12px",fontWeight:"700",flexShrink:"0"},onClick:ev=>{ev.stopPropagation();state.expandedEx[dk+"_"+i]=!exp;render()}},exp?"▲":"📝")
+  );
+  card.append(row);
+  if(exp)card.append(renderTracking(ex,i));
+  return card;
+}
+
+function renderTracking(ex,idx){
+  const dk=state.day;
+  if(!state.tracking[dk])state.tracking[dk]={};
+  if(!state.tracking[dk][idx])state.tracking[dk][idx]={};
+  const data=state.tracking[dk][idx];
+
+  const stop=e=>e.stopPropagation();
+  const mkInput=(si,field,ph)=>{
+    const inp=h("input",{type:"number",placeholder:ph,style:{width:"100%",height:"34px",borderRadius:"8px",background:"#0a101a",border:"1px solid #ffffff15",color:"#00E676",fontSize:"14px",fontWeight:"600",textAlign:"center",outline:"none",padding:"0 6px"}});
+    if(!data[si])data[si]={};
+    if(data[si][field])inp.value=data[si][field];
+    inp.addEventListener("click",stop);
+    inp.addEventListener("input",e=>{stop(e);if(!data[si])data[si]={};data[si][field]=e.target.value;save()});
+    return inp;
+  };
+
+  const wrap=h("div",{style:{marginTop:"10px",animation:"fadeIn 0.25s ease"}});
+
+  if(ex.tt==="cardio"){
+    wrap.append(h("div",{style:{display:"flex",gap:"8px",flexWrap:"wrap"}},
+      h("div",{style:{flex:"1",minWidth:"80px"}},h("label",{style:{fontSize:"10px",color:"#556b8a",fontWeight:"600",display:"block",marginBottom:"3px"}},"DISTANCIA (m)"),mkInput(0,"dist","—")),
+      h("div",{style:{flex:"1",minWidth:"80px"}},h("label",{style:{fontSize:"10px",color:"#556b8a",fontWeight:"600",display:"block",marginBottom:"3px"}},"CAL QUEMADAS"),mkInput(0,"cal","—"))
+    ));
+    return wrap;
+  }
+
+  const isW=ex.tt==="weight",isT=ex.tt==="time",cols=isW?"40px 1fr 1fr":"40px 1fr";
+  wrap.append(h("div",{style:{display:"grid",gridTemplateColumns:cols,gap:"6px",marginBottom:"6px"}},
+    h("span",{style:{fontSize:"10px",color:"#556b8a",fontWeight:"700",textAlign:"center"}},"SET"),
+    ...(isW?[h("span",{style:{fontSize:"10px",color:"#556b8a",fontWeight:"700",textAlign:"center"}},"PESO (kg)")]:[]),
+    h("span",{style:{fontSize:"10px",color:"#556b8a",fontWeight:"700",textAlign:"center"}},isT?"TIEMPO (seg)":"REPS")
+  ));
+  for(let si=0;si<ex.sets;si++){
+    wrap.append(h("div",{style:{display:"grid",gridTemplateColumns:cols,gap:"6px",marginBottom:"4px"}},
+      h("div",{style:{display:"flex",alignItems:"center",justifyContent:"center",fontSize:"12px",fontWeight:"700",color:"#64B5F6",background:"#64B5F610",borderRadius:"6px",height:"34px"}},""+(si+1)),
+      ...(isW?[mkInput(si,"weight","kg")]:[]),
+      mkInput(si,isT?"time":"reps",isT?"seg":"reps")
+    ));
+  }
+  return wrap;
+}
+
+// ========================= MEALS =========================
+function renderMeals(){
+  const meals=mealPlan[state.day];
+  const totalCal=meals.desayuno.cal+meals.almuerzo.cal+meals.cena.cal;
+  const totalProt=parseInt(meals.desayuno.prot)+parseInt(meals.almuerzo.prot)+parseInt(meals.cena.prot);
+
+  return h("div",{},
+    h("h3",{style:{margin:"0",fontSize:"16px",fontWeight:"700",color:"#e8edf4"}},"🍽️ Comidas — "+state.day),
+    h("p",{style:{margin:"3px 0 0",fontSize:"11px",color:"#556b8a"}},isGym(state.day)?"Día de entrenamiento — mayor proteína":"Día de descanso — recuperación"),
+    h("div",{style:{display:"flex",gap:"10px",margin:"10px 0 14px",padding:"9px 12px",background:"#111c2e",borderRadius:"12px",border:"1px solid #ffffff08"}},
+      h("div",{style:{flex:"1",textAlign:"center"}},h("div",{style:{fontSize:"17px",fontWeight:"800",color:"#00E676"}},""+totalCal),h("div",{style:{fontSize:"9px",color:"#556b8a",fontWeight:"600",marginTop:"1px"}},"KCAL TOTAL")),
+      h("div",{style:{width:"1px",background:"#ffffff10"}}),
+      h("div",{style:{flex:"1",textAlign:"center"}},h("div",{style:{fontSize:"17px",fontWeight:"800",color:"#64B5F6"}},totalProt+"g"),h("div",{style:{fontSize:"9px",color:"#556b8a",fontWeight:"600",marginTop:"1px"}},"PROTEÍNA")),
+      h("div",{style:{width:"1px",background:"#ffffff10"}}),
+      h("div",{style:{flex:"1",textAlign:"center"}},h("div",{style:{fontSize:"17px",fontWeight:"800",color:"#FFA726"}},"3"),h("div",{style:{fontSize:"9px",color:"#556b8a",fontWeight:"600",marginTop:"1px"}},"COMIDAS"))
+    ),
+    renderMealCard(meals.desayuno,"desayuno"),
+    renderMealCard(meals.almuerzo,"almuerzo"),
+    renderMealCard(meals.cena,"cena")
+  );
+}
+
+function renderMealCard(meal,type){
+  const labels={desayuno:"☀️ Desayuno",almuerzo:"🌤️ Almuerzo",cena:"🌙 Cena"};
+  const key=state.day+"_"+type;
+  const exp=!!state.expandedMeal[key];
+
+  const card=h("div",{style:{background:"linear-gradient(135deg,#111c2e,#0a1019)",border:"1px solid #ffffff0a",borderRadius:"18px",overflow:"hidden",marginBottom:"14px"}});
+
+  const imgWrap=h("div",{style:{width:"100%",height:"150px",position:"relative",overflow:"hidden"}});
+  const img=h("img",{src:meal.img,alt:meal.name,style:{width:"100%",height:"100%",objectFit:"cover"}});
+  img.onerror=()=>{img.style.display="none";imgWrap.style.background="linear-gradient(135deg,#1a2a42,#0d1926)";imgWrap.innerHTML='<div style="display:flex;align-items:center;justify-content:center;height:100%;font-size:48px">🍽️</div>'};
+  imgWrap.append(img,h("div",{style:{position:"absolute",bottom:"0",left:"0",right:"0",background:"linear-gradient(transparent,#0a0f18ee)",padding:"30px 16px 10px"}},h("span",{style:{fontSize:"11px",fontWeight:"700",color:"#00E676",textTransform:"uppercase",letterSpacing:"1.5px"}},labels[type])));
+
+  const body=h("div",{style:{padding:"12px 16px"}},
+    h("h4",{style:{margin:"0",fontSize:"15px",fontWeight:"700",color:"#e8edf4"}},meal.name),
+    h("div",{style:{display:"flex",gap:"16px",marginTop:"6px"}},
+      h("span",{style:{fontSize:"12px",color:"#00E676",fontWeight:"600"}},"🔥 "+meal.cal+" kcal"),
+      h("span",{style:{fontSize:"12px",color:"#64B5F6",fontWeight:"600"}},"💪 "+meal.prot+" prot")
+    ),
+    h("button",{style:{marginTop:"10px",width:"100%",padding:"9px",background:exp?"#00E67615":"#ffffff08",border:exp?"1px solid #00E67633":"1px solid #ffffff10",borderRadius:"10px",color:exp?"#00E676":"#7a8ba5",cursor:"pointer",fontSize:"13px",fontWeight:"600"},onClick:()=>{state.expandedMeal[key]=!exp;render()}},exp?"Ocultar receta ▲":"Ver receta completa ▼")
+  );
+
+  if(exp){
+    const detail=h("div",{style:{marginTop:"12px",padding:"12px",background:"#0a101a",borderRadius:"12px",animation:"fadeIn 0.3s ease"}},
+      h("h5",{style:{color:"#00E676",fontSize:"13px",fontWeight:"700",margin:"0 0 8px"}},"📋 Ingredientes"),
+      ...meal.ing.map(i=>h("div",{style:{fontSize:"13px",color:"#b0bdd0",padding:"3px 0",borderBottom:"1px solid #ffffff06"}},"• "+i)),
+      h("h5",{style:{color:"#64B5F6",fontSize:"13px",fontWeight:"700",margin:"12px 0 8px"}},"👨‍🍳 Preparación"),
+      ...meal.steps.map((s,i)=>h("div",{style:{fontSize:"13px",color:"#b0bdd0",padding:"5px 0",display:"flex",gap:"8px"}},
+        h("span",{style:{background:"#64B5F620",color:"#64B5F6",borderRadius:"6px",width:"22px",height:"22px",flexShrink:"0",display:"flex",alignItems:"center",justifyContent:"center",fontSize:"11px",fontWeight:"700"}},""+(i+1)),
+        h("span",{},s)
+      )),
+      h("a",{href:meal.vid,target:"_blank",rel:"noopener noreferrer",style:{display:"flex",alignItems:"center",justifyContent:"center",gap:"8px",padding:"9px",marginTop:"10px",background:"linear-gradient(135deg,#FF000030,#FF000015)",border:"1px solid #FF000040",borderRadius:"10px",color:"#FF6B6B",textDecoration:"none",fontSize:"13px",fontWeight:"600"}},"▶ Ver videos en YouTube")
+    );
+    body.append(detail);
+  }
+
+  card.append(imgWrap,body);
+  return card;
+}
+
+// ========================= SHOP =========================
+function renderShop(){
+  const allItems=Object.values(shoppingList).flat();
+  const total=allItems.length,checked=Object.values(state.shopChecked).filter(Boolean).length;
+  const pct=Math.round((checked/total)*100);
+
+  const frag=h("div",{},
+    h("h3",{style:{margin:"0 0 3px",fontSize:"16px",fontWeight:"700",color:"#e8edf4"}},"🛒 Lista de compras semanal"),
+    h("p",{style:{margin:"0 0 10px",fontSize:"11px",color:"#556b8a"}},"Todo lo necesario para las 21 comidas de la semana"),
+    h("div",{style:{textAlign:"center",padding:"16px 0 20px"}},ringEl(pct,76,6),h("div",{style:{fontSize:"12px",color:"#7a8ba5",marginTop:"6px"}},checked+"/"+total+" productos"))
+  );
+
+  Object.entries(shoppingList).forEach(([cat,items])=>{
+    const sec=h("div",{style:{marginBottom:"16px"}},h("h4",{style:{fontSize:"14px",fontWeight:"700",color:"#e8edf4",margin:"0 0 8px",padding:"0 4px"}},cat));
+    items.forEach(item=>{
+      const ch=!!state.shopChecked[item];
+      sec.append(h("div",{style:{display:"flex",alignItems:"center",gap:"10px",padding:"9px 12px",marginBottom:"5px",background:ch?"#0a2e1a":"#111c2e",border:ch?"1px solid #00E67633":"1px solid #ffffff08",borderRadius:"9px",cursor:"pointer"},onClick:()=>{state.shopChecked[item]=!ch;save();render()}},
+        h("div",{style:{width:"20px",height:"20px",borderRadius:"5px",background:ch?"#00E676":"transparent",border:ch?"none":"2px solid #ffffff20",display:"flex",alignItems:"center",justifyContent:"center",fontSize:"12px",color:"#0a0f18",fontWeight:"700",flexShrink:"0"}},ch?"✓":""),
+        h("span",{style:{fontSize:"13px",color:ch?"#7a8ba5":"#cdd6e3",textDecoration:ch?"line-through":"none"}},item)
+      ));
+    });
+    frag.append(sec);
+  });
+  return frag;
+}
+
+// ========================= INIT =========================
+render();
+if("serviceWorker"in navigator)navigator.serviceWorker.register("./sw.js").catch(()=>{});
+</script>
+</body>
+</html>

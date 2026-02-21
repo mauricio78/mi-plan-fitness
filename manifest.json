@@ -1,0 +1,13 @@
+{
+  "name": "Mi Plan Fitness",
+  "short_name": "Fitness",
+  "description": "Rutina de gimnasio, comidas y lista de compras semanal",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0a0f18",
+  "theme_color": "#00E676",
+  "orientation": "portrait",
+  "icons": [
+    {"src": "icon.svg", "sizes": "any", "type": "image/svg+xml"}
+  ]
+}

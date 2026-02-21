@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="100" fill="#0a0f18"/>
+  <circle cx="256" cy="200" r="120" fill="none" stroke="#00E676" stroke-width="12" stroke-dasharray="200 555" stroke-linecap="round" transform="rotate(-90 256 200)"/>
+  <text x="256" y="220" text-anchor="middle" font-size="80" font-family="Arial" font-weight="bold" fill="#00E676">FIT</text>
+  <text x="256" y="380" text-anchor="middle" font-size="60">🏋️</text>
+</svg>
